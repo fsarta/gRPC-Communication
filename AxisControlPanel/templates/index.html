@@ -1,0 +1,2373 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion Control Panel | PLCopen Part 1</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    :root {
+      /* ===== PALETTE COLORI ENTERPRISE ===== */
+      /* Sfondo e superficie */
+      --bg-main: #F3F4F6;
+      --bg-secondary: #F9FAFB;
+      --bg-card: #FFFFFF;
+      
+      /* Bordi */
+      --border: #E5E7EB;
+      --border-light: #E5E7EB;
+      --border-medium: #D1D5DB;
+      --border-dark: #9CA3AF;
+      
+      /* Testo */
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-muted: #9CA3AF;
+      
+      /* Colori Semantici - mantengo i nomi originali per compatibilità */
+      --blue: #2563EB;
+      --blue-bg: #EFF6FF;
+      --green: #10B981;
+      --green-bg: #ECFDF5;
+      --yellow: #F59E0B;
+      --yellow-bg: #FFFBEB;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --cyan: #06B6D4;
+      --cyan-bg: #ECFEFF;
+      --orange: #F59E0B;
+      --orange-bg: #FFFBEB;
+      
+      /* Ombre */
+      --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    [data-theme="dark"] {
+      --bg-main: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: #1e293b;
+      --border: #334155;
+      --border-light: #334155;
+      --border-medium: #475569;
+      --border-dark: #64748b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+      font-size: 14px;
+    }
+    
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    
+    /* ===== HEADER ===== */
+    .header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .header-info h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    
+    .header-subtitle {
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    
+    .status-dot.active {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    
+    /* Theme Toggle */
+    .theme-toggle {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all 0.2s;
+    }
+    
+    .theme-toggle:hover {
+      background: var(--bg-main);
+      transform: scale(1.05);
+    }
+    
+    /* ===== EMERGENCY STOP ===== */
+    .emergency-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .emergency-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    
+    .emergency-toggle {
+      position: relative;
+      width: 140px;
+      height: 50px;
+      background: #475569;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 2px solid var(--border);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .emergency-toggle.active {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 20px rgba(220, 38, 38, 0.4), inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .emergency-toggle::before {
+      content: 'OFF';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.5);
+      transition: all 0.3s;
+      letter-spacing: 0.05em;
+    }
+    
+    .emergency-toggle.active::before {
+      content: 'STOP';
+      color: white;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+    
+    .emergency-slider {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 40px;
+      height: 40px;
+      background: white;
+      border-radius: 50%;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    
+    .emergency-toggle.active .emergency-slider {
+      left: calc(100% - 44px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    
+    .emergency-status {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    
+    .emergency-toggle.active + .emergency-status {
+      color: var(--red);
+      font-weight: 700;
+    }
+    
+    /* ===== MAIN GRID ===== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(420px, 500px) 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+    
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.3s ease;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    
+    .card-subtitle {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+    
+    /* Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    /* ===== FORM ELEMENTS ===== */
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    
+    input[type='text'],
+    input[type='number'],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    
+    input:disabled,
+    select:disabled {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+    
+    input[readonly] {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-color: var(--border-light);
+    }
+    
+    /* Category separator in select */
+    optgroup {
+      font-weight: 600;
+      font-style: normal;
+      color: var(--blue);
+      padding: 8px;
+    }
+    
+    option {
+      padding: 8px;
+    }
+    
+    /* ===== BUTTONS ===== */
+    .btn {
+      padding: 10px 20px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background: #1D4ED8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+    }
+    
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-main);
+      border-color: var(--border-dark);
+    }
+    
+    .btn-success {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+    }
+    
+    .btn-success:hover:not(:disabled) {
+      background: #059669;
+      box-shadow: 0 4px 8px rgba(16, 185, 129, 0.2);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    
+    /* ===== STATUS BADGES INLINE ===== */
+    .status-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    
+    .status-badge-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+    
+    .status-badge-inline .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    
+    .status-badge-inline.active {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    
+    .status-badge-inline.active .dot {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+    
+    .status-badge-inline.error-state {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+    }
+    
+    .status-badge-inline.error-state .dot {
+      background: var(--red);
+    }
+    
+    .status-badge-inline.warning-state {
+      background: var(--yellow-bg);
+      border-color: var(--yellow);
+      color: #92400e;
+    }
+    
+    .status-badge-inline.warning-state .dot {
+      background: var(--yellow);
+    }
+    
+    /* ===== CONTROL PANEL BUTTONS ===== */
+    .control-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    .btn-execute {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+      font-size: 15px;
+    }
+    
+    .btn-execute:hover:not(:disabled) {
+      background: #059669;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    
+    .btn-enable {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+    
+    .btn-enable:hover:not(:disabled) {
+      background: #1D4ED8;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+    
+    .btn-emergency {
+      background: var(--red);
+      color: white;
+      border-color: var(--red);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    
+    .btn-emergency:hover:not(:disabled) {
+      background: #B91C1C;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+    }
+    
+    /* ===== LOGS SECTION FULL WIDTH ===== */
+    .logs-section {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+    }
+    
+    /* ===== STATUS INDICATORS (Pills/Badges) ===== */
+    .status-indicators {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    
+    .status-indicator {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .indicator-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    
+    .indicator-value {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    
+    .indicator-value.true {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    
+    .indicator-value.false {
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+    
+    .indicator-value.warning {
+      background: var(--yellow-bg);
+      color: var(--yellow);
+    }
+    
+    .indicator-value.error {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    
+    /* ===== CURRENT VALUES (List Items con barra laterale) ===== */
+    .current-values {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    
+    .value-box {
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      padding: 18px 18px 18px 22px;
+      border-left: 4px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    
+    .value-box.position {
+      border-left-color: var(--blue);
+      background: var(--blue-bg);
+    }
+    
+    .value-box.velocity {
+      border-left-color: var(--green);
+      background: var(--green-bg);
+    }
+    
+    .value-box.torque {
+      border-left-color: var(--cyan);
+      background: var(--cyan-bg);
+    }
+    
+    .value-box.lag {
+      border-left-color: var(--orange);
+      background: var(--orange-bg);
+    }
+    
+    .value-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    
+    .value-display {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    
+    .value-unit {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+    
+    /* ===== IO SECTIONS ===== */
+    .io-section {
+      margin-bottom: 20px;
+    }
+    
+    .io-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .io-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    
+    .io-info {
+      flex: 1;
+    }
+    
+    .io-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    
+    .io-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    
+    .io-control input[type='checkbox'] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: var(--blue);
+    }
+    
+    .io-control input[type='number'],
+    .io-control input[type='text'] {
+      width: 120px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    
+    .io-value {
+      padding: 6px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 13px;
+      color: var(--text-primary);
+      min-width: 80px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    
+    .io-value.error {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+      font-weight: 600;
+    }
+    
+    /* ===== LED INDICATORS ===== */
+    .led-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 90px;
+      justify-content: center;
+    }
+    
+    .led-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      transition: all 0.3s;
+      box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+    }
+    
+    .led-indicator.off {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+    }
+    
+    .led-indicator.off .led-dot {
+      background: #6c757d;
+    }
+    
+    .led-indicator.done {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    
+    .led-indicator.done .led-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s infinite;
+    }
+    
+    .led-indicator.error {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    
+    .led-indicator.error .led-dot {
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+      animation: pulse 2s infinite;
+    }
+    
+    .led-indicator.busy {
+      background: var(--yellow-bg);
+      color: var(--yellow);
+    }
+    
+    .led-indicator.busy .led-dot {
+      background: var(--yellow);
+      box-shadow: 0 0 8px var(--yellow);
+      animation: pulse 1s infinite;
+    }
+    
+    .led-indicator.active {
+      background: var(--cyan-bg);
+      color: var(--cyan);
+    }
+    
+    .led-indicator.active .led-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    
+    .led-indicator.velocity {
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    
+    .led-indicator.velocity .led-dot {
+      background: var(--blue);
+      box-shadow: 0 0 8px var(--blue);
+    }
+    
+    .led-indicator.aborted {
+      background: var(--orange-bg);
+      color: var(--orange);
+    }
+    
+    .led-indicator.aborted .led-dot {
+      background: var(--orange);
+      box-shadow: 0 0 8px var(--orange);
+      animation: pulse 2s infinite;
+    }
+    
+    /* ===== ERROR DISPLAY ===== */
+    .error-display {
+      background: var(--yellow-bg);
+      border: 2px solid #FDE68A;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+      display: none;
+    }
+    
+    .error-display.active {
+      display: block;
+    }
+    
+    .error-title {
+      font-weight: 700;
+      color: #92400E;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .error-code {
+      font-weight: 600;
+      color: #92400E;
+      margin-bottom: 8px;
+      font-family: 'Monaco', monospace;
+    }
+    
+    .error-desc {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+    
+    /* ===== LOGS SECTION ===== */
+    .logs-section {
+      width: 100%;
+    }
+    
+    .log-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    
+    .log-controls label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    
+    .log-controls input[type='checkbox'] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+    }
+    
+    .log-controls input[type='number'] {
+      width: 80px;
+      padding: 6px 8px;
+    }
+    
+    .log-table-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    .log-table {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th {
+      background: var(--bg-card);
+      padding: 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    td {
+      padding: 12px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    tr:last-child td {
+      border-bottom: none;
+    }
+    
+    tr:hover {
+      background: var(--bg-main);
+    }
+    
+    .log-event {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    
+    .log-event.execute {
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    
+    .log-event.done {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    
+    .log-event.error {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    
+    .log-event.emergency {
+      background: var(--red);
+      color: white;
+    }
+    
+    /* ===== STATUS MESSAGE ===== */
+    .status-message {
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+      display: none;
+    }
+    
+    .status-message.success {
+      background: var(--green-bg);
+      border: 1px solid var(--green);
+      color: var(--green);
+      display: block;
+    }
+    
+    .status-message.error {
+      background: var(--red-bg);
+      border: 1px solid var(--red);
+      color: var(--red);
+      display: block;
+    }
+    
+    .status-message.warning {
+      background: var(--yellow-bg);
+      border: 1px solid var(--yellow);
+      color: #92400E;
+      display: block;
+    }
+    
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .status-indicators,
+      .current-values {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+      border-radius: 4px;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-medium);
+      border-radius: 4px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-top">
+        <div class="header-info">
+          <h1>Motion Control Panel</h1>
+          <p class="header-subtitle">PLCopen Part 1 - Unified Interface</p>
+        </div>
+        <div class="header-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle" title="Toggle theme">
+            🌙
+          </button>
+          <div class="status-badge">
+            <span class="status-dot" id="healthDot"></span>
+            <span id="healthText">Checking...</span>
+          </div>
+          <div class="emergency-container">
+            <div class="emergency-label">Emergency Stop</div>
+            <div class="emergency-toggle" id="emergencyToggle" onclick="toggleEmergencyStop()">
+              <div class="emergency-slider"></div>
+            </div>
+            <div class="emergency-status" id="emergencyStatus">Disabled</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Main Grid -->
+    <div class="main-grid">
+      <!-- LEFT COLUMN -->
+      <div class="control-panel">
+        
+        <!-- Configuration Card -->
+        <div class="card">
+          <div class="card-subtitle">Configuration</div>
+          
+          <div style="margin-bottom: 16px;">
+            <label for="axisDropdown">Axis Selection</label>
+            <select id="axisDropdown">
+              <option value="" disabled selected>Loading axes...</option>
+            </select>
+          </div>
+          
+          <div>
+            <label for="structVar">Axis Control Variable</label>
+            <input id="structVar" type="text" placeholder="Arp.Plc.Eclr/Main1.AxisController" readonly>
+          </div>
+        </div>
+        
+        <!-- Control Panel Card -->
+        <div class="card">
+          <div class="card-subtitle">Control Panel</div>
+          
+          <div style="margin-bottom: 16px;">
+            <label for="fbSelect">Function Block</label>
+            <select id="fbSelect">
+              <option value="">-- Select Function Block --</option>
+            </select>
+          </div>
+          
+          <!-- Current Values -->
+          <div class="current-values" id="valuesCard">
+            <div class="value-box position">
+              <div class="value-label">Actual Position</div>
+              <div class="value-display">
+                <span id="actualPosition">--</span>
+                <span class="value-unit">mm</span>
+              </div>
+            </div>
+            <div class="value-box velocity">
+              <div class="value-label">Actual Velocity</div>
+              <div class="value-display">
+                <span id="actualVelocity">--</span>
+                <span class="value-unit">mm/s</span>
+              </div>
+            </div>
+            <div class="value-box torque">
+              <div class="value-label">Actual Torque</div>
+              <div class="value-display">
+                <span id="actualTorque">--</span>
+                <span class="value-unit">Nm</span>
+              </div>
+            </div>
+            <div class="value-box lag">
+              <div class="value-label">Position Lag</div>
+              <div class="value-display">
+                <span id="positionLag">--</span>
+                <span class="value-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Status Badges Inline -->
+          <div class="status-badges" id="statusBadges" style="display: none; margin-top: 16px;">
+            <!-- Populated dynamically by JavaScript -->
+          </div>
+          
+          <!-- Control Buttons -->
+          <div class="control-buttons">
+            <button class="btn btn-execute" onclick="executeFB()" title="Execute the selected function block">
+              ▶ Execute
+            </button>
+            <button class="btn btn-enable" onclick="enableAxis()" title="Enable the axis (MC_Power)">
+              ⚡ Enable Axis
+            </button>
+            <button class="btn btn-emergency" onclick="emergencyStop()" title="Emergency stop">
+              🛑 Emergency Stop
+            </button>
+          </div>
+          
+          <!-- Status Message -->
+          <div id="statusMsg" class="status-message" style="margin-top: 12px;"></div>
+        </div>
+        
+      </div>
+      
+      <!-- RIGHT COLUMN -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Inputs Card -->
+        <div class="card" id="inputsCard" style="display: none;">
+          <div class="card-header">
+            <div class="card-title">Inputs</div>
+            <div class="btn-group">
+              <button class="btn btn-secondary" onclick="readFB()">↻ Read</button>
+            </div>
+          </div>
+          <div class="io-section">
+            <div id="inputsList"></div>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <label style="margin: 0; flex: 1; display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" id="autoRead">
+              <span style="font-size: 13px;">Auto Read</span>
+            </label>
+            <input type="number" id="readInterval" value="0.1" min="0.01" max="10" step="0.01" style="width: 70px; padding: 6px; font-size: 13px;" title="Update interval in seconds">
+            <span style="font-size: 12px; color: var(--text-secondary);">sec</span>
+          </div>
+        </div>
+        
+        <!-- Outputs Card -->
+        <div class="card" id="outputsCard" style="display: none;">
+          <div class="card-title">Outputs</div>
+          <div class="io-section">
+            <div id="outputsList"></div>
+          </div>
+          
+          <!-- Error Display -->
+          <div id="errorDisplay" class="error-display">
+            <div class="error-title">⚠ Error Detected</div>
+            <div class="error-code" id="errorCode"></div>
+            <div class="error-desc" id="errorDesc"></div>
+          </div>
+        </div>
+        
+        <!-- Legacy Status Indicators Card (hidden, kept for compatibility) -->
+        <div class="card" id="statusCard" style="display: none;">
+          <div class="card-subtitle">Status Indicators (Legacy)</div>
+          <div class="status-indicators" id="statusIndicators"></div>
+        </div>
+        
+      </div>
+    </div>
+    
+    <!-- MOTION LOGS - Full Width -->
+    <div class="logs-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Motion Logs</div>
+          <div class="btn-group">
+            <button class="btn btn-secondary" onclick="fetchLogs()">↻ Refresh</button>
+            <button class="btn btn-secondary" onclick="clearLogs()">✕ Clear</button>
+          </div>
+        </div>
+        
+        <div class="log-controls">
+          <label>
+            <input type="number" id="logLimit" value="100" min="10" max="1000">
+            Limit
+          </label>
+          <label>
+            <input type="checkbox" id="autoLogs">
+            Auto Refresh
+          </label>
+          <input type="number" id="logInterval" value="3" min="1" style="width: 60px; padding: 6px;">
+          <span style="font-size: 13px; color: var(--text-secondary);">sec</span>
+        </div>
+        
+        <div class="log-table-container">
+          <div class="log-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Axis</th>
+                  <th>Function Block</th>
+                  <th>Event</th>
+                  <th>Parameters</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted);">No logs yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // --- CONFIGURAZIONE VARIABILI PLC ---
+    // 1. La variabile usata dall'HMI per mandare comandi (Power, Home, Move...)
+    //    Questa NON CAMBIA MAI, perché il PLC ci mappa dentro l'asse scelto.
+    const HMI_CONTROL_VAR = "Arp.Plc.Eclr/Main1.AxisController"; 
+
+    // 2. La variabile Puntatore nel PLC dove scriviamo il nome dell'asse da controllare
+    //    (Quella che hai corretto tu)
+    const PLC_POINTER_VAR = "Arp.Plc.Eclr/AXIS_CONTROLLER";
+    // ------------------------------------
+
+    function logStatus(msg, color) {
+      const el = document.getElementById('scanStatus');
+      if (el) {
+        el.innerText = msg;
+        el.style.color = color || 'gray';
+      }
+      console.log("[AXIS LOG]: " + msg);
+    }
+    
+    const state = {
+      fbDef: null,
+      readTimer: null,
+      logTimer: null,
+      readInFlight: false,
+      logInFlight: false,
+      emergencyStopActive: false,
+      axisStructPath: HMI_CONTROL_VAR,
+      currentAxis: null  // Track current axis
+    };
+    
+    // ==================== AXIS STATE CACHE SYSTEM ====================
+    // Mantiene lo stato indipendente per ogni asse - ZERO IMPATTO SUL PLC
+    // Tutto gestito lato client in memoria + localStorage per persistenza
+    
+    const axisStateCache = {};  // In-memory cache: { 'axisName': { fbName, inputs, outputs, timestamp } }
+    
+    // Carica cache da localStorage all'avvio
+    function loadAxisCacheFromStorage() {
+      try {
+        const stored = localStorage.getItem('axisStateCache');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          Object.assign(axisStateCache, parsed);
+          console.log('✓ Axis cache loaded from storage:', Object.keys(axisStateCache).length, 'axes');
+        }
+      } catch (e) {
+        console.warn('Failed to load axis cache:', e);
+      }
+    }
+    
+    // Salva cache su localStorage
+    function saveAxisCacheToStorage() {
+      try {
+        localStorage.setItem('axisStateCache', JSON.stringify(axisStateCache));
+      } catch (e) {
+        console.warn('Failed to save axis cache:', e);
+      }
+    }
+    
+    // Salva lo stato corrente per un asse
+    function saveCurrentAxisState(axisName) {
+      if (!axisName) return;
+      
+      const fbName = $('fbSelect').value;
+      if (!fbName) return;
+      
+      const inputs = collectInputs();
+      
+      // Salva nel cache
+      axisStateCache[axisName] = {
+        fbName: fbName,
+        inputs: inputs,
+        timestamp: Date.now(),
+        lastOutputs: {} // Può essere popolato quando si leggono gli output
+      };
+      
+      console.log(`💾 Saved state for axis: ${axisName}`, axisStateCache[axisName]);
+      
+      // Persisti su localStorage
+      saveAxisCacheToStorage();
+    }
+    
+    // Carica lo stato salvato per un asse
+    // Ripristina i valori degli input dai dati cached
+    function restoreInputValues(inputs) {
+      if (!inputs) return;
+      
+      Object.keys(inputs).forEach((name) => {
+        const el = $(`input-${name}`);
+        if (!el) return;
+        
+        const value = inputs[name];
+        if (el.type === 'checkbox') {
+          el.checked = Boolean(value);
+        } else {
+          el.value = value;
+        }
+      });
+      
+      console.log('✓ Input values restored from cache');
+    }
+    
+    // Pulisce cache per assi che non esistono più (opzionale, per manutenzione)
+    function cleanupAxisCache(validAxisNames) {
+      const cachedAxes = Object.keys(axisStateCache);
+      let cleaned = 0;
+      
+      cachedAxes.forEach(axisName => {
+        if (!validAxisNames.includes(axisName)) {
+          delete axisStateCache[axisName];
+          cleaned++;
+        }
+      });
+      
+      if (cleaned > 0) {
+        console.log(`🧹 Cleaned ${cleaned} stale axis entries from cache`);
+        saveAxisCacheToStorage();
+      }
+    }
+    
+    // ==================== END AXIS STATE CACHE SYSTEM ====================
+    
+    
+    // Theme management
+    function toggleTheme() {
+      const currentTheme = document.body.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', newTheme);
+      $('themeToggle').textContent = newTheme === 'dark' ? '☀️' : '🌙';
+      localStorage.setItem('theme', newTheme);
+    }
+    
+    function loadTheme() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.body.setAttribute('data-theme', savedTheme);
+      $('themeToggle').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    }
+    
+    // Emergency Stop Toggle
+    async function toggleEmergencyStop() {
+      const structVar = $('structVar').value.trim();
+      
+      if (!structVar) {
+        showStatus('Please configure Axis Variable first', 'warning');
+        return;
+      }
+      
+      state.emergencyStopActive = !state.emergencyStopActive;
+      const toggle = $('emergencyToggle');
+      const status = $('emergencyStatus');
+      
+      if (state.emergencyStopActive) {
+        toggle.classList.add('active');
+        status.textContent = 'ACTIVE';
+        
+        // Execute MC_Stop with emergency stop
+        try {
+          const res = await fetch('/api/plcopen/emergency_stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              struct_variable: structVar,
+              deceleration: 50000,
+              jerk: 0
+            })
+          });
+          
+          const data = await res.json();
+          
+          if (data.success) {
+            showStatus('⚠ EMERGENCY STOP ACTIVATED', 'error');
+            setTimeout(fetchLogs, 200);
+          } else {
+            showStatus('Emergency stop failed: ' + data.error, 'error');
+            // Revert toggle
+            state.emergencyStopActive = false;
+            toggle.classList.remove('active');
+            status.textContent = 'Disabled';
+          }
+        } catch (err) {
+          showStatus('Emergency stop error: ' + err.message, 'error');
+          // Revert toggle
+          state.emergencyStopActive = false;
+          toggle.classList.remove('active');
+          status.textContent = 'Disabled';
+        }
+      } else {
+        toggle.classList.remove('active');
+        status.textContent = 'Disabled';
+        showStatus('Emergency Stop deactivated', 'success');
+      }
+    }
+    
+    // Health check
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const dot = $('healthDot');
+        const text = $('healthText');
+        
+        if (data.status === 'ok') {
+          dot.classList.add('active');
+          text.textContent = 'Connected';
+        } else {
+          dot.classList.remove('active');
+          text.textContent = 'Initializing...';
+        }
+      } catch (err) {
+        $('healthDot').classList.remove('active');
+        $('healthText').textContent = 'Connection Error';
+      }
+    }
+    
+    // Load function blocks with categories
+    async function loadFunctionBlocks() {
+      try {
+        const res = await fetch('/api/plcopen/function_blocks');
+        const data = await res.json();
+        
+        if (data.success) {
+          const select = $('fbSelect');
+          select.innerHTML = '<option value="">Select Function Block...</option>';
+          
+          // Group by category
+          const grouped = {};
+          Object.keys(data.function_blocks).forEach((fb) => {
+            const category = data.function_blocks[fb].category || 'Other';
+            if (!grouped[category]) {
+              grouped[category] = [];
+            }
+            grouped[category].push(fb);
+          });
+          
+          // Add optgroups for each category
+          const categoryOrder = ['Control', 'Homing', 'Positioning', 'Velocity', 'Torque', 'Synchronization', 'Status', 'Parameters'];
+          categoryOrder.forEach((category) => {
+            if (grouped[category]) {
+              const optgroup = document.createElement('optgroup');
+              optgroup.label = category;
+              grouped[category].sort().forEach((fb) => {
+                const option = document.createElement('option');
+                option.value = fb;
+                option.textContent = fb;
+                optgroup.appendChild(option);
+              });
+              select.appendChild(optgroup);
+            }
+          });
+        }
+      } catch (err) {
+        showStatus('Failed to load function blocks', 'error');
+      }
+    }
+    
+    // Auto-load function block when selected
+    async function loadDefinition() {
+      const structVar = $('structVar').value.trim();
+      const fbName = $('fbSelect').value;
+      
+      if (!structVar || !fbName) {
+        if (!structVar) showStatus('Please provide Axis Variable', 'warning');
+        return;
+      }
+      
+      // ========== SALVA STATO PRIMA DI CAMBIARE FB ==========
+      if (state.currentAxis && state.fbDef) {
+        saveCurrentAxisState(state.currentAxis);
+        console.log(`💾 Stato salvato prima di cambiare FB per asse: ${state.currentAxis}`);
+      }
+      // ======================================================
+      
+      state.axisStructPath = structVar;
+      
+      try {
+        const res = await fetch('/api/plcopen/function_blocks');
+        const data = await res.json();
+        
+        if (!data.success || !data.function_blocks[fbName]) {
+          showStatus('Function block not found', 'error');
+          return;
+        }
+        
+        state.fbDef = data.function_blocks[fbName];
+        renderInputs(state.fbDef.inputs || {});
+        renderOutputs(state.fbDef.outputs || {});
+        
+        $('inputsCard').style.display = 'block';
+        $('outputsCard').style.display = 'block';
+        // valuesCard is now always visible in Control Panel
+        
+        showStatus(`${fbName} loaded successfully`, 'success');
+        
+        // Start auto-read if enabled
+        if ($('autoRead').checked) {
+          updateAutoRead();
+        }
+        
+        // Initial read
+        setTimeout(() => {
+          readFB();
+          readAxisValues();
+        }, 500);
+      } catch (err) {
+        showStatus('Error loading definition: ' + err.message, 'error');
+      }
+    }
+    
+    // Read axis current values (ActualPosition, ActualVelocity, ActualTorque, PositionLag)
+    // Now reads from AxisController using the selected axis reference
+    async function readAxisValues() {
+      const axisDropdown = document.getElementById('axisDropdown');
+      if (!axisDropdown || !axisDropdown.value) {
+        console.log('No axis selected');
+        return;
+      }
+      
+      const selectedAxis = axisDropdown.value;
+      
+      try {
+        const res = await fetch('/api/v1/read/axis_controller_values', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ axis_name: selectedAxis })
+        });
+        
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.values) {
+            const values = data.values;
+            
+            // Update position
+            const posEl = $('actualPosition');
+            if (posEl) {
+              if (values.position !== null && values.position !== undefined) {
+                posEl.textContent = typeof values.position === 'number' ? values.position.toFixed(2) : values.position;
+              } else {
+                posEl.textContent = '0.00';
+              }
+            }
+            
+            // Update velocity
+            const velEl = $('actualVelocity');
+            if (velEl) {
+              if (values.velocity !== null && values.velocity !== undefined) {
+                velEl.textContent = typeof values.velocity === 'number' ? values.velocity.toFixed(2) : values.velocity;
+              } else {
+                velEl.textContent = '0.00';
+              }
+            }
+            
+            // Update torque
+            const torqueEl = $('actualTorque');
+            if (torqueEl) {
+              if (values.torque !== null && values.torque !== undefined) {
+                torqueEl.textContent = typeof values.torque === 'number' ? values.torque.toFixed(2) : values.torque;
+              } else {
+                torqueEl.textContent = '0.00';
+              }
+            }
+            
+            // Update position lag (using error_id as placeholder for now)
+            const lagEl = $('positionLag');
+            if (lagEl) {
+              if (values.error_id !== null && values.error_id !== undefined) {
+                lagEl.textContent = values.error_id;
+              } else {
+                lagEl.textContent = '0';
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Error reading axis values from AxisController:', err);
+      }
+    }
+    
+    // Render inputs
+    function renderInputs(inputs) {
+      const container = $('inputsList');
+      container.innerHTML = '';
+      
+      Object.keys(inputs).forEach((name) => {
+        const meta = inputs[name];
+        const row = document.createElement('div');
+        row.className = 'io-row';
+        
+        row.innerHTML = `
+          <div class="io-info">
+            <div class="io-name">${name}</div>
+            <div class="io-desc">${meta.type} - ${meta.description}</div>
+          </div>
+          <div class="io-control">
+            ${createInputControl(name, meta)}
+          </div>
+        `;
+        
+        container.appendChild(row);
+        
+        // ========== AGGIUNGI EVENT LISTENER PER AUTO-SAVE ==========
+        // Quando l'utente modifica un input, salva automaticamente nel cache
+        setTimeout(() => {
+          const inputEl = $(`input-${name}`);
+          if (inputEl) {
+            inputEl.addEventListener('change', () => {
+              if (state.currentAxis) {
+                saveCurrentAxisState(state.currentAxis);
+                console.log(`💾 Auto-save: input "${name}" modificato per asse ${state.currentAxis}`);
+              }
+            });
+          }
+        }, 50);
+        // ===========================================================
+      });
+    }
+    
+    // Create input control
+    function createInputControl(name, meta) {
+      if (meta.type === 'BOOL') {
+        return `<input type="checkbox" id="input-${name}">`;
+      } else {
+        const inputType = ['INT', 'DINT', 'UINT', 'UDINT', 'WORD', 'DWORD'].includes(meta.type) ? 'number' : 'text';
+        const step = ['LREAL', 'REAL'].includes(meta.type) ? 'any' : '1';
+        return `<input type="${inputType}" id="input-${name}" step="${step}">`;
+      }
+    }
+    
+    // Render outputs with LED indicators
+    function renderOutputs(outputs) {
+      const container = $('outputsList');
+      container.innerHTML = '';
+      
+      // Create status indicators for boolean outputs (legacy, kept for compatibility)
+      const indicators = $('statusIndicators');
+      indicators.innerHTML = '';
+      
+      // Create status badges inline (NEW!)
+      const badgesContainer = $('statusBadges');
+      badgesContainer.innerHTML = '';
+      let hasBadges = false;
+      
+      Object.keys(outputs).forEach((name) => {
+        const meta = outputs[name];
+        const row = document.createElement('div');
+        row.className = 'io-row';
+        
+        // Use LED indicator for BOOL outputs
+        const outputDisplay = meta.type === 'BOOL' 
+          ? `<div class="led-indicator off" id="output-${name}"><div class="led-dot"></div><span>OFF</span></div>`
+          : `<div class="io-value" id="output-${name}">--</div>`;
+        
+        row.innerHTML = `
+          <div class="io-info">
+            <div class="io-name">${name}</div>
+            <div class="io-desc">${meta.type} - ${meta.description}</div>
+          </div>
+          ${outputDisplay}
+        `;
+        
+        container.appendChild(row);
+        
+        // Add to status indicators (legacy)
+        if (meta.type === 'BOOL' && ['Done', 'Busy', 'Active', 'Error', 'Status', 'InVelocity', 'CommandAborted'].includes(name)) {
+          const indicator = document.createElement('div');
+          indicator.className = 'status-indicator';
+          indicator.innerHTML = `
+            <div class="indicator-label">${name}</div>
+            <div class="indicator-value" id="indicator-${name}">FALSE</div>
+          `;
+          indicators.appendChild(indicator);
+          
+          // Add to inline badges (NEW!)
+          const badge = document.createElement('div');
+          badge.className = 'status-badge-inline';
+          badge.id = `badge-${name}`;
+          badge.innerHTML = `
+            <div class="dot"></div>
+            <span>${name}</span>
+          `;
+          badgesContainer.appendChild(badge);
+          hasBadges = true;
+        }
+      });
+      
+      // Show/hide badges container
+      if (hasBadges) {
+        badgesContainer.style.display = 'flex';
+      }
+    }
+    
+    // Collect inputs
+    function collectInputs() {
+      const inputs = {};
+      if (!state.fbDef) return inputs;
+      
+      const defs = state.fbDef.inputs || {};
+      Object.keys(defs).forEach((name) => {
+        const meta = defs[name];
+        const el = $(`input-${name}`);
+        if (!el) return;
+        
+        if (meta.type === 'BOOL') {
+          inputs[name] = el.checked;
+        } else {
+          const raw = el.value;
+          if (raw !== '') {
+            inputs[name] = raw;
+          }
+        }
+      });
+      
+      return inputs;
+    }
+    
+    // Update outputs with LED colors
+    function updateOutputs(outputs, errorDescription) {
+      Object.keys(outputs).forEach((name) => {
+        const value = outputs[name];
+        const el = $(`output-${name}`);
+        const indicator = $(`indicator-${name}`);
+        
+        if (el) {
+          // Check if it's a LED indicator (BOOL output)
+          if (el.classList.contains('led-indicator')) {
+            updateLED(el, name, value);
+          } else {
+            // Normal value display
+            el.textContent = formatValue(value);
+            
+            // Add error class if ErrorID is non-zero
+            if (name === 'ErrorID' && value && value != 0) {
+              el.classList.add('error');
+            } else {
+              el.classList.remove('error');
+            }
+          }
+        }
+        
+        if (indicator) {
+          indicator.textContent = value ? 'TRUE' : 'FALSE';
+          indicator.className = 'indicator-value';
+          
+          if (value) {
+            if (name === 'Error' || name === 'CommandAborted') {
+              indicator.classList.add('error');
+            } else if (name === 'Busy') {
+              indicator.classList.add('warning');
+            } else {
+              indicator.classList.add('true');
+            }
+          } else {
+            indicator.classList.add('false');
+          }
+        }
+        
+        // Update inline badge (NEW!)
+        const badge = $(`badge-${name}`);
+        if (badge) {
+          badge.className = 'status-badge-inline';
+          if (value) {
+            if (name === 'Error' || name === 'CommandAborted') {
+              badge.classList.add('error-state');
+            } else if (name === 'Busy' || name === 'Warning') {
+              badge.classList.add('warning-state');
+            } else {
+              badge.classList.add('active');
+            }
+          }
+        }
+      });
+      
+      // Show/hide error display
+      const errorId = outputs.ErrorID || 0;
+      const errorDisplay = $('errorDisplay');
+      if (errorId && errorId != 0) {
+        errorDisplay.classList.add('active');
+        $('errorCode').textContent = `Error Code: ${errorId}`;
+        $('errorDesc').textContent = errorDescription || 'Error description not available';
+      } else {
+        errorDisplay.classList.remove('active');
+      }
+    }
+    
+    // Update LED indicator with appropriate color
+    function updateLED(element, name, value) {
+      // Remove all state classes
+      element.classList.remove('off', 'done', 'error', 'busy', 'active', 'velocity', 'aborted');
+      
+      const textSpan = element.querySelector('span');
+      
+      if (value) {
+        // Assign color based on output name
+        if (name === 'Done') {
+          element.classList.add('done');
+          textSpan.textContent = 'DONE';
+        } else if (name === 'Error') {
+          element.classList.add('error');
+          textSpan.textContent = 'ERROR';
+        } else if (name === 'Busy') {
+          element.classList.add('busy');
+          textSpan.textContent = 'BUSY';
+        } else if (name === 'Active') {
+          element.classList.add('active');
+          textSpan.textContent = 'ACTIVE';
+        } else if (name === 'InVelocity' || name === 'InGear' || name === 'InSync') {
+          element.classList.add('velocity');
+          textSpan.textContent = 'ON';
+        } else if (name === 'CommandAborted') {
+          element.classList.add('aborted');
+          textSpan.textContent = 'ABORTED';
+        } else {
+          element.classList.add('done');
+          textSpan.textContent = 'ON';
+        }
+      } else {
+        element.classList.add('off');
+        textSpan.textContent = 'OFF';
+      }
+    }
+    
+    // Format value
+    function formatValue(val) {
+      if (val === null || val === undefined) return '--';
+      if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+      if (typeof val === 'number') return val.toFixed(2);
+      return String(val);
+    }
+    
+    // Read function block
+    async function readFB() {
+      if (state.readInFlight) return;
+      
+      const structVar = $('structVar').value.trim();
+      const fbName = $('fbSelect').value;
+      
+      if (!structVar || !fbName) return;
+      
+      state.readInFlight = true;
+      
+      try {
+        const res = await fetch('/api/plcopen/read_fb', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            struct_variable: structVar,
+            function_block: fbName
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          updateOutputs(data.state.outputs || {}, data.error_description);
+          // Also read axis values
+          readAxisValues();
+        } else {
+          showStatus('Read failed: ' + data.error, 'error');
+        }
+      } catch (err) {
+        showStatus('Read error: ' + err.message, 'error');
+      } finally {
+        state.readInFlight = false;
+      }
+    }
+    
+    // Execute function block
+    async function executeFB() {
+      const structVar = $('structVar').value.trim();
+      const fbName = $('fbSelect').value;
+      
+      if (!structVar || !fbName) {
+        showStatus('Please configure Axis Variable and Function Block', 'warning');
+        return;
+      }
+      
+      const inputs = collectInputs();
+      
+      try {
+        const res = await fetch('/api/plcopen/execute_fb', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            struct_variable: structVar,
+            function_block: fbName,
+            inputs: inputs
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          showStatus('Command executed successfully', 'success');
+          
+          // ========== SALVA STATO NEL CACHE ==========
+          if (state.currentAxis) {
+            saveCurrentAxisState(state.currentAxis);
+            console.log(`💾 Stato aggiornato nel cache per asse: ${state.currentAxis}`);
+          }
+          // ===========================================
+          
+          setTimeout(readFB, 100);
+        } else {
+          showStatus('Execute failed: ' + data.error, 'error');
+        }
+      } catch (err) {
+        showStatus('Execute error: ' + err.message, 'error');
+      }
+    }
+    
+    // Enable Axis (MC_Power)
+    async function enableAxis() {
+      const structVar = $('structVar').value.trim();
+      
+      if (!structVar) {
+        showStatus('Please select an axis first', 'warning');
+        return;
+      }
+      
+      try {
+        const res = await fetch('/api/plcopen/execute_fb', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            struct_variable: structVar,
+            function_block: 'MC_Power',
+            inputs: {
+              Enable: true,
+              Execute: false
+            }
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          showStatus('✓ Axis enabled successfully', 'success');
+          setTimeout(readFB, 100);
+        } else {
+          showStatus('Enable failed: ' + data.error, 'error');
+        }
+      } catch (err) {
+        showStatus('Enable error: ' + err.message, 'error');
+      }
+    }
+    
+    // Emergency Stop
+    async function emergencyStop() {
+      const structVar = $('structVar').value.trim();
+      
+      if (!structVar) {
+        showStatus('No axis selected', 'warning');
+        return;
+      }
+      
+      if (!confirm('⚠️ Execute EMERGENCY STOP?')) {
+        return;
+      }
+      
+      try {
+        const res = await fetch('/api/plcopen/emergency_stop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            struct_variable: structVar,
+            deceleration: 50000,
+            jerk: 0
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          showStatus('⚠️ EMERGENCY STOP ACTIVATED', 'error');
+          setTimeout(fetchLogs, 200);
+        } else {
+          showStatus('Emergency stop failed: ' + data.error, 'error');
+        }
+      } catch (err) {
+        showStatus('Emergency stop error: ' + err.message, 'error');
+      }
+    }
+    
+    // Fetch logs
+    async function fetchLogs() {
+      if (state.logInFlight) return;
+      state.logInFlight = true;
+      
+      try {
+        const limit = parseInt($('logLimit').value) || 100;
+        const res = await fetch(`/api/plcopen/logs?limit=${limit}`);
+        const data = await res.json();
+        
+        if (data.success) {
+          renderLogs(data.logs || []);
+        }
+      } catch (err) {
+        console.error('Log fetch error:', err);
+      } finally {
+        state.logInFlight = false;
+      }
+    }
+    
+    // Render logs
+    function renderLogs(logs) {
+      const tbody = $('logBody');
+      tbody.innerHTML = '';
+      
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No logs yet</td></tr>';
+        return;
+      }
+      
+      logs.reverse().forEach((log) => {
+        const row = document.createElement('tr');
+        
+        const eventClass = log.event === 'EMERGENCY_STOP' ? 'emergency' :
+                          log.event === 'Execute' ? 'execute' :
+                          log.event === 'Done' ? 'done' :
+                          log.event === 'Error' ? 'error' : '';
+        
+        row.innerHTML = `
+          <td>${new Date(log.timestamp).toLocaleTimeString()}</td>
+          <td>${log.axis || '--'}</td>
+          <td>${log.function_block || '--'}</td>
+          <td><span class="log-event ${eventClass}">${log.event}</span></td>
+          <td style="font-size: 12px; color: var(--text-muted);">${JSON.stringify(log.parameters || {})}</td>
+        `;
+        
+        tbody.appendChild(row);
+      });
+    }
+    
+    // Clear logs
+    async function clearLogs() {
+      try {
+        await fetch('/api/plcopen/clear_logs', { method: 'POST' });
+        fetchLogs();
+        showStatus('Logs cleared', 'success');
+      } catch (err) {
+        showStatus('Failed to clear logs', 'error');
+      }
+    }
+    
+    // Auto read
+    function updateAutoRead() {
+      if (state.readTimer) {
+        clearInterval(state.readTimer);
+        state.readTimer = null;
+      }
+      
+      if ($('autoRead').checked) {
+        const interval = Math.max(0.01, parseFloat($('readInterval').value) || 0.1);
+        state.readTimer = setInterval(() => {
+          readFB();
+          readAxisValues();
+        }, interval * 1000);
+      }
+    }
+    
+    // Auto logs
+    function updateAutoLogs() {
+      if (state.logTimer) {
+        clearInterval(state.logTimer);
+        state.logTimer = null;
+      }
+      
+      if ($('autoLogs').checked) {
+        const interval = Math.max(1, parseInt($('logInterval').value) || 3);
+        state.logTimer = setInterval(fetchLogs, interval * 1000);
+      }
+    }
+    
+    // Show status message
+    function showStatus(message, type) {
+      const msg = $('statusMsg');
+      msg.className = 'status-message ' + type;
+      msg.textContent = message;
+      
+      setTimeout(() => {
+        msg.className = 'status-message';
+      }, 5000);
+    }
+
+    // Funzione che carica gli assi automaticamente all'avvio
+    function loadAxesAuto() {
+      const dropdown = document.getElementById('axisDropdown');
+      const inputVar = document.getElementById('structVar');
+
+      // 1. IMPOSTIAMO LA VARIABILE DI CONTROLLO FISSA
+      if (inputVar) {
+        inputVar.value = HMI_CONTROL_VAR;
+        // Rendiamola read-only per evitare confusioni, o lasciala editabile se preferisci
+        // inputVar.readOnly = true; 
+      }
+      state.axisStructPath = HMI_CONTROL_VAR;
+        
+      if (!dropdown) {
+        console.error("ERRORE CRITICO: Elemento 'axisDropdown' non trovato nell'HTML!");
+        return;
+      }
+
+      logStatus("Contatto il server...", "blue");
+
+      // Chiamata al server
+      fetch('/api/v1/discover/axes')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error("Server risponde con stato: " + response.status);
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Pulizia menu
+        dropdown.innerHTML = ''; 
+
+        if (data.success && data.axes && data.axes.length > 0) {
+          // ========== PULIZIA CACHE ASSI NON PIÙ VALIDI ==========
+          const validAxisNames = data.axes.map(axis => axis.name);
+          cleanupAxisCache(validAxisNames);
+          // ======================================================
+          
+          // Aggiungiamo l'opzione di default
+          let defaultOpt = document.createElement('option');
+          defaultOpt.text = "-- Seleziona un asse --";
+          defaultOpt.value = "";
+          defaultOpt.disabled = true;
+          //defaultOpt.selected = true;
+          dropdown.add(defaultOpt);
+
+          // Ciclo sugli assi ricevuti
+          data.axes.forEach(axis => {
+            let option = document.createElement('option');
+            // Usa simple_name se c'è, altrimenti il nome completo
+            let label = axis.simple_name ? axis.simple_name : axis.name;
+            
+            option.value = axis.name;  // Valore inviato al PLC (path completo)
+            option.text = label;       // Testo visibile all'utente
+            dropdown.add(option);
+          });
+
+          logStatus(`Caricati ${data.axes.length} assi.`, "green");
+          
+          // Abilita il menu (nel caso fosse disabilitato)
+          dropdown.disabled = false;
+
+          // Seleziona il primo asse automaticamente
+          if (dropdown.options.length > 1) {
+            dropdown.selectedIndex = 1;
+            // Imposta il primo asse come currentAxis
+            state.currentAxis = dropdown.value;
+            // Triggera il cambio asse
+            dropdown.dispatchEvent(new Event('change'));
+          }
+
+        } else {
+          let failOpt = document.createElement('option');
+          failOpt.text = "Nessun asse trovato";
+          dropdown.add(failOpt);
+          logStatus("Nessun asse trovato nella lista.", "orange");
+        }
+      })
+      .catch(error => {
+        console.error("Errore Fetch:", error);
+        logStatus("Errore: " + error.message, "red");
+        
+        // Aggiungi opzione di errore nel menu per renderlo evidente
+        dropdown.innerHTML = '<option>Errore di connessione</option>';
+      });
+    }
+
+    // Gestione selezione menu -> copia nel campo input e copia l'AXIS_REF
+    const dd = document.getElementById('axisDropdown');
+    if (dd) {
+      // Usiamo 'async' per poter usare 'await' (più pulito)
+      dd.addEventListener('change', async function() {
+        const selectedAxis = this.value;
+        if (!selectedAxis) return;
+
+        logStatus(`Cambio asse in corso: ${selectedAxis}...`, "blue");
+
+        // ========== STEP 1: RESET FB ATTIVI (SICUREZZA CRITICA) ==========
+        // Prima di cambiare asse, resettiamo tutti i FB per evitare esecuzioni indesiderate
+        if (state.currentAxis && state.currentAxis !== selectedAxis && state.fbDef) {
+          console.log(`🛑 Reset FB attivi prima di cambiare asse...`);
+          
+          // Resetta Execute=FALSE per tutti gli input booleani principali
+          const resetInputs = {
+            Execute: false,
+            Enable: false,
+            Start: false
+          };
+          
+          try {
+            await fetch('/api/plcopen/execute_fb', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                struct_variable: HMI_CONTROL_VAR,
+                function_block: state.fbDef.name || $('fbSelect').value,
+                inputs: resetInputs
+              })
+            });
+            
+            console.log(`✓ FB resettati prima del cambio asse`);
+            
+            // Piccolo delay per permettere al PLC di processare il reset
+            await new Promise(resolve => setTimeout(resolve, 100));
+          } catch (err) {
+            console.warn('Warning: FB reset failed, proceeding anyway:', err);
+          }
+        }
+        // ==================================================================
+
+        // ========== STEP 2: SALVA STATO ASSE PRECEDENTE ==========
+        if (state.currentAxis && state.currentAxis !== selectedAxis) {
+          saveCurrentAxisState(state.currentAxis);
+          console.log(`💾 Stato salvato per asse precedente: ${state.currentAxis}`);
+        }
+        // =========================================================
+
+        try {
+          // STEP 3: Copia AXIS_REF al nuovo asse
+          const response = await fetch('/api/v1/copy/axis_ref', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              source_axis: selectedAxis,       
+              target_axis: PLC_POINTER_VAR     
+            })
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            logStatus(`Attivo: ${selectedAxis}`, "green");
+            
+            // STEP 4: Aggiorna l'asse corrente
+            state.currentAxis = selectedAxis;
+            
+            // STEP 5: Ritardo di sicurezza
+            await new Promise(resolve => setTimeout(resolve, 300));
+
+            // STEP 6: ========== CARICA STATO IN MODALITÀ "SOFT" ==========
+            // Ripristina visivamente il FB e gli input dal cache (se esiste)
+            // Ma NON esegue automaticamente nessun comando
+            const cached = axisStateCache[selectedAxis];
+            
+            if (cached && cached.fbName) {
+              console.log(`📂 Cache trovato per ${selectedAxis}:`, cached);
+              
+              // Ripristina il FB selezionato nel dropdown
+              const fbSelect = $('fbSelect');
+              if (fbSelect) {
+                fbSelect.value = cached.fbName;
+                
+                // Carica la definizione del FB
+                await loadDefinition();
+                
+                // Ripristina i valori degli input DOPO che la UI è pronta
+                setTimeout(() => {
+                  restoreInputValues(cached.inputs);
+                  
+                  // Mostra messaggio informativo
+                  showStatus(`✓ Stato ripristinato dal cache - Verifica i parametri prima di eseguire`, 'success');
+                  console.log(`✓ Input ripristinati dal cache - PRONTO (non eseguito)`);
+                }, 150);
+              }
+            } else {
+              console.log(`ℹ Nessun cache per ${selectedAxis} - stato pulito`);
+              
+              // Se non c'è cache, resetta la UI
+              const fbSelect = $('fbSelect');
+              if (fbSelect) {
+                fbSelect.selectedIndex = 0; // Torna a "-- Select Function Block --"
+                
+                // Nascondi le card degli input/output
+                $('inputsCard').style.display = 'none';
+                $('outputsCard').style.display = 'none';
+                // statusCard is now in legacy mode, keep hidden
+              }
+            }
+            // =============================================================
+
+            // STEP 7: Leggi i valori live dell'asse (position, velocity, torque)
+            readAxisValues();
+            
+          } else {
+            logStatus(`Errore cambio asse: ${data.error}`, "red");
+          }
+
+        } catch (err) {
+          console.error(err);
+          logStatus(`Errore rete: ${err.message}`, "red");
+        }
+      });
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      // ========== CARICA CACHE ASSI DA LOCALSTORAGE ==========
+      loadAxisCacheFromStorage();
+      console.log('🚀 Sistema cache assi inizializzato');
+      // =======================================================
+      
+      // Load theme
+      loadTheme();
+
+      // Load axes
+      loadAxesAuto();
+      
+      // Load saved struct variable
+      const saved = localStorage.getItem('axis_struct_var');
+      if (saved) $('structVar').value = saved;
+      
+      $('structVar').addEventListener('input', () => {
+        localStorage.setItem('axis_struct_var', $('structVar').value);
+        state.axisStructPath = $('structVar').value.trim();
+      });
+      
+      // Auto-load when FB selected
+      $('fbSelect').addEventListener('change', loadDefinition);
+      
+      // Event listeners
+      $('autoRead').addEventListener('change', updateAutoRead);
+      $('readInterval').addEventListener('change', updateAutoRead);
+      $('autoLogs').addEventListener('change', updateAutoLogs);
+      $('logInterval').addEventListener('change', updateAutoLogs);
+      
+      // Initial load
+      loadFunctionBlocks();
+      checkHealth();
+      fetchLogs();
+      
+      // Periodic health check
+      setInterval(checkHealth, 5000);
+    });
+  </script>
+</body>
+</html>
